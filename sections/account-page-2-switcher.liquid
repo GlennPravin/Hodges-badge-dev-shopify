@@ -4,7 +4,12 @@
   </script>
 {%- endif -%}
 
-{% render 'account-page-2-order-detail' %}
+{% comment %}
+  Do not render every order here. Looping customer.orders and printing each
+  line item, product metafield, and JSON payload exceeds Shopify's Liquid
+  memory limit ("Liquid error: Memory limits exceeded"). One order is rendered
+  by the order template when its row is opened.
+{% endcomment %}
 
 <style>
   body.account-page-2--orders .account-page-2-panel--addresses,
@@ -200,6 +205,12 @@
 
   body.account-page-2--order-detail .account-page-2-order-detail.is-active {
     display: block !important;
+  }
+
+  html[data-account-order-loading] body.account-page-2--order-detail .account-page-2-order-details,
+  html[data-account-order-loading] body.account-page-2--order-detail .account-page-2-order-detail,
+  html[data-account-order-loading] body.account-page-2--order-detail .account-page-2-order-detail.is-active {
+    display: none !important;
   }
 
   .account-page-2-panels > .layout__section {
@@ -511,7 +522,16 @@
       return getLinkPath(link) === logoutPath;
     }
 
+    function linkOrderName(link) {
+      try {
+        return new URL(link.href, window.location.origin).searchParams.get("order_name") || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
     function isOrderDetailLink(link) {
+      if (linkOrderName(link)) return true;
       if (findOrderDetail(link)) return true;
       var path = getLinkPath(link);
       return path.indexOf(accountPath + "/orders/") === 0;
@@ -659,6 +679,9 @@
       reorder = window.reorder;
       history.replaceState(null, "", orderDetailPageUrl(key));
       setOrderDetailBreadcrumb(key);
+      document.documentElement.removeAttribute("data-account-order-loading");
+      var pageLoader = document.getElementById("loaderbg");
+      if (pageLoader) pageLoader.style.display = "none";
     }
 
     function getAccountSections() {
@@ -671,6 +694,8 @@
 
     function setAccountTab(tab) {
       var nextTab = tab === "addresses" ? "addresses" : tab === "profile" ? "profile" : "orders";
+      document.documentElement.removeAttribute("data-account-order");
+      document.documentElement.removeAttribute("data-account-order-loading");
       document.documentElement.setAttribute("data-account-tab", nextTab);
       document.body.classList.remove("account-page-2--order-detail", "account-page-2--addresses", "account-page-2--orders", "account-page-2--profile");
       document.body.classList.add("account-page-2--" + nextTab);
@@ -858,7 +883,12 @@
             detailEl = findOrderDetailByName(new URL(link.href, window.location.origin).searchParams.get("order_name"));
           } catch (e) {}
         }
-        if (!detailEl) return;
+        if (!detailEl) {
+          event.preventDefault();
+          beginOrderLoading(linkOrderName(link) || link.textContent);
+          window.location.href = orderLinkUrl(link);
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         showOrderDetail(detailEl);
@@ -1047,18 +1077,174 @@
       setEditing(false);
     }
 
+    function beginOrderLoading(orderName) {
+      document.documentElement.setAttribute("data-account-order", "");
+      document.documentElement.setAttribute("data-account-order-loading", orderNameKey(orderName));
+      document.body.classList.add("account-page-2--orders", "account-page-2--order-detail");
+      if (!document.querySelector(".account-order-detail-loading")) {
+        var orderLoader = document.createElement("div");
+        orderLoader.className = "account-order-detail-loading";
+        orderLoader.setAttribute("role", "status");
+        orderLoader.setAttribute("aria-label", "Loading order");
+        orderLoader.innerHTML = '<span class="account-orders-loading__spinner"></span>';
+        document.body.appendChild(orderLoader);
+      }
+      var pageLoader = document.getElementById("loaderbg");
+      if (pageLoader) pageLoader.style.display = "block";
+    }
+
+    function currentOrderName() {
+      try {
+        return new URL(window.location.href).searchParams.get("order_name") || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function orderLinkUrl(link) {
+      var target = new URL(link.href, window.location.origin);
+      var orderKey = orderNameKey(linkOrderName(link) || link.textContent);
+      var rowPage = parseInt(link.getAttribute("data-order-page") || "1", 10);
+      target.pathname = "/pages/account-page";
+      target.hash = "";
+      target.search = "";
+      if (orderKey) target.searchParams.set("order_name", orderKey);
+      if (rowPage > 1) target.searchParams.set("page", String(rowPage));
+      return target.pathname + target.search;
+    }
+
+    function orderRowOnPage(orderName) {
+      var key = orderNameKey(orderName);
+      var found = false;
+      document.querySelectorAll("[data-account-order-row] a").forEach(function (link) {
+        var name = orderNameKey(linkOrderName(link) || link.textContent);
+        if (name === key) found = true;
+      });
+      return found;
+    }
+
+    function activateOrderScripts(root) {
+      root.querySelectorAll("script").forEach(function (oldScript) {
+        var script = document.createElement("script");
+        if (oldScript.src) script.src = oldScript.src;
+        else script.textContent = oldScript.textContent;
+        oldScript.parentNode.replaceChild(script, oldScript);
+      });
+    }
+
+    function mountFetchedOrder(html, orderName) {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var details = doc.querySelector(".account-page-2-order-details");
+      if (!details) return false;
+      var existing = document.querySelector(".account-page-2-order-details");
+      if (existing) existing.remove();
+      var wrapper = document.querySelector(".account-page-2-panels");
+      (wrapper || document.body).appendChild(details);
+      activateOrderScripts(details);
+      var opened = findOrderDetailByName(orderName);
+      if (!opened) return false;
+      showOrderDetail(opened);
+      return true;
+    }
+
+    function loadOrderDetail(orderName) {
+      beginOrderLoading(orderName);
+      var url = new URL(window.location.href);
+      url.searchParams.set("order_name", orderNameKey(orderName));
+      fetch(url.pathname + url.search, { credentials: "same-origin", cache: "no-store" })
+        .then(function (response) { return response.text(); })
+        .then(function (html) {
+          if (mountFetchedOrder(html, orderName)) return;
+          document.documentElement.removeAttribute("data-account-order");
+          if (!orderRowOnPage(orderName)) {
+            loadOrderOnItsPage(orderName);
+            return;
+          }
+          setAccountTab("orders");
+        })
+        .catch(function () {
+          document.documentElement.removeAttribute("data-account-order");
+          setAccountTab("orders");
+        });
+    }
+
+    function loadOrderOnItsPage(orderName) {
+      if (orderRowOnPage(orderName)) return;
+
+      var meta = document.querySelector("[data-account-orders-meta]");
+      var section = meta && meta.closest("[data-section-id]");
+      var sectionId = section ? section.getAttribute("data-section-id") : "";
+      if (!meta || !sectionId) return;
+
+      var pageSize = parseInt(meta.getAttribute("data-page-size"), 10) || 20;
+      var currentPage = parseInt(meta.getAttribute("data-page"), 10) || 1;
+      var key = orderNameKey(orderName);
+      var page = 1;
+      var seen = {};
+
+      function step() {
+        if (page > 40) return;
+        if (page === currentPage) {
+          page += 1;
+          step();
+          return;
+        }
+
+        var url = window.location.pathname + "?section_id=" + encodeURIComponent(sectionId) + "&page=" + page;
+        fetch(url, { credentials: "same-origin", cache: "no-store" })
+          .then(function (response) { return response.text(); })
+          .then(function (html) {
+            var doc = new DOMParser().parseFromString(html, "text/html");
+            var links = doc.querySelectorAll("[data-account-order-row] a");
+            if (!links.length) return;
+            var firstName = orderNameKey(links[0].textContent);
+            if (seen[firstName]) return;
+            seen[firstName] = true;
+            for (var i = 0; i < links.length; i++) {
+              if (orderNameKey(linkOrderName(links[i]) || links[i].textContent) === key) {
+                var next = new URL(window.location.href);
+                next.hash = "";
+                next.searchParams.set("order_name", key);
+                if (page > 1) next.searchParams.set("page", String(page));
+                else next.searchParams.delete("page");
+                window.location.href = next.pathname + next.search;
+                return;
+              }
+            }
+            if (links.length < pageSize) return;
+            page += 1;
+            step();
+          })
+          .catch(function () {});
+      }
+
+      step();
+    }
+
     function init() {
       setupPanels();
       setupAddressForms();
       setupProfileForm();
+
+      var orderName = currentOrderName();
+      if (orderName) {
+        var openedOrder = findOrderDetailByName(orderName);
+        if (openedOrder) {
+          showOrderDetail(openedOrder);
+          return;
+        }
+        loadOrderDetail(orderName);
+        return;
+      }
+
       var expected = readProfileExpected();
       var hash = (window.location.hash || "").replace("#", "");
-      if (hash === "addresses" || (hash !== "profile" && consumeAddressesTab())) {
+      if (!orderName && (hash === "addresses" || (hash !== "profile" && consumeAddressesTab()))) {
         setAccountTab("addresses");
         history.replaceState(null, "", addressesPageUrl());
         return;
       }
-      if (hash === "profile" || consumeProfileTab()) {
+      if (!orderName && (hash === "profile" || consumeProfileTab())) {
         setAccountTab("profile");
         history.replaceState(null, "", profilePageUrl());
         if (expected) {
@@ -1068,15 +1254,7 @@
         return;
       }
 
-      var orderName = "";
-      try {
-        orderName = new URL(window.location.href).searchParams.get("order_name") || "";
-      } catch (e) {}
-      var detailEl = findOrderDetailByName(orderName);
-      if (detailEl) {
-        showOrderDetail(detailEl);
-        return;
-      }
+      if (orderName) return;
 
       setAccountTab("orders");
     }

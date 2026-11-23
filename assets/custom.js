@@ -4896,8 +4896,10 @@ $(document).ready(() => {
     setLocalStorageCart();
   }
 if(!window.location.href.includes('&cart_id') && !window.location.href.includes("/cart")){
- document.getElementById("loaderbg").style.display = "none";
-
+  if (!document.documentElement.hasAttribute("data-account-order-loading")) {
+    var accountPageLoader = document.getElementById("loaderbg");
+    if (accountPageLoader) accountPageLoader.style.display = "none";
+  }
 }
 });
 
