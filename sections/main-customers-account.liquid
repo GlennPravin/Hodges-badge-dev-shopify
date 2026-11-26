@@ -16,6 +16,8 @@
       }
     } else if (hash === "addresses" || hash === "profile") {
       document.documentElement.setAttribute("data-account-tab", hash);
+    } else {
+      document.body.classList.add("account-page-2--orders");
     }
   })();
 </script>
@@ -26,8 +28,13 @@
   }
 
   .account-page-2-addresses-section,
-  .shopify-section:has(.account-page-2-addresses-section) {
+  .shopify-section:has(.account-page-2-addresses-section),
+  .account-page-2-panel--addresses {
     display: none !important;
+  }
+
+  body.account-page-2--addresses .account-page-2-panel--addresses {
+    display: block !important;
   }
 
   html[data-account-order] .account-orders-view,
@@ -47,18 +54,27 @@
     display: none !important;
   }
 
-  .account-order-detail-loading {
-    display: none;
+  html[data-account-order-loading] .account-page-2-panel--orders,
+  html[data-account-order-loading] .account-orders-view {
+    display: block !important;
+  }
+
+  html[data-account-order-loading] .account-orders-view__content {
+    display: none !important;
   }
 
   html[data-account-order-loading] .account-order-detail-loading {
-    display: flex;
+    display: flex !important;
     position: fixed;
     inset: 0;
-    z-index: 30;
+    z-index: 10000;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.92);
+    background: #fff;
+  }
+
+  .account-orders-view.is-counting {
+    min-height: calc(100vh - 220px);
   }
 
   .account-orders-view.is-counting .account-orders-view__content {
