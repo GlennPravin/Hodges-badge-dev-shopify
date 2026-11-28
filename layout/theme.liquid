@@ -19,20 +19,60 @@
           sessionStorage.removeItem('hodges_b2b_login_pending');
           return;
         }
-        sessionStorage.removeItem('hodges_b2b_login_pending');
-      } catch (e) {
-        return;
-      }
-      var path = window.location.pathname.replace(/\/$/, '') || '/';
-      if (path !== dest) window.location.replace(dest);
-    })();
-  </script>
-  <script>
-    (function () {
-      var logoutPath = {{ routes.account_logout_url | json }};
-      var root = {{ routes.root_url | json }};
-      if (root.slice(-1) !== '/') root += '/';
-      var clearing = false;
+    
+        function isLoginHref(href) {
+          if (!href) return false;
+          return href.indexOf('/account/login') !== -1 || href.indexOf('customer_authentication/login') !== -1 || href.indexOf('authentication/login') !== -1;
+        }
+    
+        document.addEventListener('click', function (event) {
+          var node = event.target;
+          if (node && node.nodeType !== 1) node = node.parentElement;
+          var link = node && node.closest ? node.closest('a[href]') : null;
+          if (link && isLoginHref(link.getAttribute('href'))) markB2bLoginPending();
+        }, true);
+    
+        document.addEventListener('submit', function (event) {
+          var form = event.target;
+          if (!form) return;
+          var action = form.getAttribute('action') || form.action || '';
+          if (form.id === 'customer_login' || form.id === 'header_customer_login' || isLoginHref(action)) {
+            markB2bLoginPending();
+          }
+        }, true);
+      })();
+    </script>
+    {%- liquid
+      assign cart_expiry_amount = shop.metafields.helpText.CartExpiryMinutes.value | default: shop.metafields.helpText.CartExpiryMinutes | plus: 0
+      assign cart_expiry_unit = shop.metafields.helpText.CartExpiryUnit.value | default: shop.metafields.helpText.CartExpiryUnit | downcase | strip
+      if cart_expiry_amount < 1
+        assign cart_expiry_amount = 5
+        assign cart_expiry_unit = 'minutes'
+      endif
+      if cart_expiry_unit == 'day' or cart_expiry_unit == 'days'
+        assign cart_expiry_minutes = cart_expiry_amount | times: 1440
+        if cart_expiry_amount == 1
+          assign cart_expiry_unit_label = 'day'
+        else
+          assign cart_expiry_unit_label = 'days'
+        endif
+      else
+        assign cart_expiry_minutes = cart_expiry_amount
+        if cart_expiry_amount == 1
+          assign cart_expiry_unit_label = 'minute'
+        else
+          assign cart_expiry_unit_label = 'minutes'
+        endif
+      endif
+    -%}
+    <script>
+      window.HodgesCartExpiryMinutes = {{ cart_expiry_minutes }};
+      window.HodgesCartExpiryMessage = {{ 'cart.general.expired_inactivity' | t: amount: cart_expiry_amount, unit: cart_expiry_unit_label | json }};
+    </script>
+    <script src="{{ 'cart-expiry.js' | asset_url }}"></script>
+    {% comment %} <script async src="{{ 'avada-cookiebar-gcm-integration.js' | asset_url }}"></script> {% endcomment %}
+{% comment %} <script src="{{ 'pandectes-rules.js' | file_url }}"></script> {% endcomment %}
+{% render 'visually_io_sdk' %}
 
       function pathOf(href) {
         try {

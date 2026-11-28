@@ -17439,3 +17439,61 @@ th.table__cell--right.tabhead_respon {
   cursor: pointer;
   font-weight: 500;
 }
+
+.cart-expiry-notice {
+  margin: 12px 16px;
+  text-align: center;
+}
+
+.cart-expiry-popup {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.cart-expiry-popup__dialog {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 36px 24px 24px;
+  text-align: center;
+  background: #fff;
+  box-shadow: 0 1px 5px 2px #0000001a;
+}
+
+.cart-expiry-popup__close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #000;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cart-expiry-popup__message {
+  margin: 0 0 20px;
+  font-size: 1rem;
+}
+
+.cart-expiry-popup__ok {
+  min-width: 120px;
+}
+
+.cart-is-expired [data-section-type="cart"] .line-item,
+.cart-is-expired [data-section-type="cart"] .cart-recap,
+.cart-is-expired #mini-cart .mini-cart__line-item,
+.cart-is-expired #mini-cart .mini-cart__recap {
+  display: none !important;
+}

@@ -523,6 +523,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             .catch(err => console.log('Request Failed', err));
     } catch (err) {}
 </script>
+    {% if checkout.order_id or checkout.order %}
+      <script>
+        (function () {
+          try {
+            document.cookie = 'hodges_reset_cart_activity=1; path=/; max-age=604800; SameSite=Lax';
+          } catch (e) {}
+          try {
+            fetch('/cart/update.js', {
+              method: 'POST',
+              credentials: 'same-origin',
+              keepalive: true,
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({ attributes: { cart_last_activity_at: '' } })
+            }).catch(function () {});
+          } catch (e) {}
+        })();
+      </script>
+    {% endif %}
   </body>
 
 </html>

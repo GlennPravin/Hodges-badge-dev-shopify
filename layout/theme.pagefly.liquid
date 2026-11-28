@@ -6,6 +6,34 @@ If you plan to remove PageFly, please see the guide in our help center first: ht
 
 <html class="no-js" lang="{{ request.locale.iso_code }}">
   <head>
+    {%- liquid
+      assign cart_expiry_amount = shop.metafields.helpText.CartExpiryMinutes.value | default: shop.metafields.helpText.CartExpiryMinutes | plus: 0
+      assign cart_expiry_unit = shop.metafields.helpText.CartExpiryUnit.value | default: shop.metafields.helpText.CartExpiryUnit | downcase | strip
+      if cart_expiry_amount < 1
+        assign cart_expiry_amount = 5
+        assign cart_expiry_unit = 'minutes'
+      endif
+      if cart_expiry_unit == 'day' or cart_expiry_unit == 'days'
+        assign cart_expiry_minutes = cart_expiry_amount | times: 1440
+        if cart_expiry_amount == 1
+          assign cart_expiry_unit_label = 'day'
+        else
+          assign cart_expiry_unit_label = 'days'
+        endif
+      else
+        assign cart_expiry_minutes = cart_expiry_amount
+        if cart_expiry_amount == 1
+          assign cart_expiry_unit_label = 'minute'
+        else
+          assign cart_expiry_unit_label = 'minutes'
+        endif
+      endif
+    -%}
+    <script>
+      window.HodgesCartExpiryMinutes = {{ cart_expiry_minutes }};
+      window.HodgesCartExpiryMessage = {{ 'cart.general.expired_inactivity' | t: amount: cart_expiry_amount, unit: cart_expiry_unit_label | json }};
+    </script>
+    <script src="{{ 'cart-expiry.js' | asset_url }}"></script>
 {% render 'visually_io_sdk' %}
 
 	{% include 'autoketing-seo' %}
