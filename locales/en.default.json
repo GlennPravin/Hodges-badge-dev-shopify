@@ -551,7 +551,7 @@
           "other": "Shipping Method"
         },
         "estimated_delivery_date_range": "Shipping Method",
-        "free_rate_label": "Call for quote"
+        "free_rate_label": "No Charge"
       },
       "order_summary": {
         "free_shipping_discount_label": "test2",
@@ -564,11 +564,11 @@
           "one": "Discount",
           "other": "Discount"
         },
-        "free_total_label": "Call for quote",
-        "free_shipping_total_label": "Call for quote",
         "confirmation_number_label": "Confirmation #{{ confirmation_number }} — NOTE : This is your Shopify transaction number. Your Hodges Badge Company Web order number will be emailed to you shortly.",
         "discount_label": "Discount Code",
-        "discount_placeholder": "Discount Code"
+        "discount_placeholder": "Discount Code",
+        "free_total_label": "No Charge",
+        "free_shipping_total_label": "No Charge"
       },
       "delivery_options": {
         "free_total_label": "test1",

@@ -465,6 +465,11 @@
         form.setAttribute("data-account-page-2-bound", "true");
 
         form.addEventListener("submit", function (event) {
+          if (window.HodgesBlockLongCompany && window.HodgesBlockLongCompany(form)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+          }
           event.preventDefault();
           event.stopImmediatePropagation();
           submitThroughFrame(form);
@@ -755,6 +760,12 @@
       ordersPanel.classList.add("account-page-2-panel--orders");
 
       if (sections.addresses) {
+        sections.addresses.querySelectorAll(".modal").forEach(function (modal) {
+          if (modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+          }
+        });
+
         var addressesPanel = sections.addresses.querySelector(".layout > .layout__section:not(.layout__section--secondary)");
         if (addressesPanel) {
           addressesPanel.classList.add("account-page-2-panel--addresses");

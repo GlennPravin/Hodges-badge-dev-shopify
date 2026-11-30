@@ -10,6 +10,13 @@
     padding-left: 24px;
     padding-right: 24px;
   }
+
+  .address-company-error {
+    margin: 6px 0 0;
+    color: #ae1a1a;
+    font-size: 13px;
+    line-height: 1.4;
+  }
 </style>
 <section class="account-page-2-addresses-section" data-section-id="{{ section.id }}" data-section-type="account">
   <div class="container container--flush">
@@ -636,6 +643,61 @@
     {%- endfor -%}
   {%- endpaginate -%}
 </section>
+
+<script>
+  (function () {
+    var MESSAGE = "Company cannot be more than 30 characters.";
+
+    function showCompanyError(input) {
+      var wrapper = input.closest(".form__input-wrapper") || input.parentElement;
+      var error = wrapper.querySelector("[data-company-length-error]");
+      if (!error) {
+        error = document.createElement("p");
+        error.setAttribute("data-company-length-error", "");
+        error.className = "address-company-error";
+        error.setAttribute("role", "alert");
+        wrapper.appendChild(error);
+      }
+      error.textContent = MESSAGE;
+      error.hidden = false;
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+    }
+
+    function clearCompanyError(input) {
+      var wrapper = input.closest(".form__input-wrapper") || input.parentElement;
+      var error = wrapper.querySelector("[data-company-length-error]");
+      if (error) error.hidden = true;
+      input.removeAttribute("aria-invalid");
+    }
+
+    window.HodgesBlockLongCompany = function (form) {
+      var input = form.querySelector('input[name="address[company]"]');
+      if (!input || input.type === "hidden" || input.value.length <= 30) {
+        if (input) clearCompanyError(input);
+        return false;
+      }
+      showCompanyError(input);
+      return true;
+    };
+
+    document.querySelectorAll('form[action*="/account/addresses"]').forEach(function (form) {
+      if (form.id === "account-page-2-profile-address-form" || form.classList.contains("account-page-2-profile-address-form")) return;
+      var input = form.querySelector('input[name="address[company]"]');
+      if (!input || input.type === "hidden") return;
+
+      input.addEventListener("input", function () {
+        if (input.value.length <= 30) clearCompanyError(input);
+      });
+
+      form.addEventListener("submit", function (event) {
+        if (!window.HodgesBlockLongCompany(form)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+    });
+  })();
+</script>
 
 {% schema %}
 {

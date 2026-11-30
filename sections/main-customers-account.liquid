@@ -27,10 +27,18 @@
     display: none !important;
   }
 
-  .account-page-2-addresses-section,
   .shopify-section:has(.account-page-2-addresses-section),
+  .account-page-2-addresses-section {
+    display: contents !important;
+  }
+
+  .account-page-2-addresses-section > .container,
   .account-page-2-panel--addresses {
     display: none !important;
+  }
+
+  [id^="modal-address-"] {
+    z-index: 10001;
   }
 
   body.account-page-2--addresses .account-page-2-panel--addresses {
