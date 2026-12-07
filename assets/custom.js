@@ -5955,6 +5955,8 @@ alert(days - 1)
 };
 
 function continue_confirm() {
+  window.__hodgesCartDetailsSave = true;
+  setTimeout(function () { window.__hodgesCartDetailsSave = false; }, 45000);
   document.getElementById("loaderbg").style.display = "block";
   // shipAlerts_cart();
 
@@ -6750,6 +6752,10 @@ $(function() {
   });      
 });
 function validatedelivery() {
+  if (window.__hodgesCartServerExpired || 
+  document.documentElement.classList.contains('cart-is-expired') || 
+  document.querySelector('[data-cart-expired]')) return;
+
 const deliveryDate = localStorage.getItem("deliveryDate");
 const storedDate = localStorage.getItem("delAddTime");
 
@@ -7036,11 +7042,15 @@ function proceedPreCheckoutAction(_this, deliveryDate) {
         
         }
          
+        window.__hodgesCartDetailsSave = true;
         jQuery
           .post("/cart/change.js", {
             id: data.items[0].key,
             quantity:data.items[0].quantity,
             properties: props,
+          })
+          .fail(function () {
+            window.__hodgesCartDetailsSave = false;
           })
           .done(function () {
             //$(".cart-recap__checkout")[0].click();
@@ -7059,6 +7069,9 @@ function proceedPreCheckoutAction(_this, deliveryDate) {
             prop[element["name"]] = element["value"];
             });
             $.post("cart/update.js", { attributes: prop })
+            .always(function () {
+              setTimeout(function () { window.__hodgesCartDetailsSave = false; }, 0);
+            })
             .then(async () => {
               // Prevent double checkout
                checkoutTriggered = false;

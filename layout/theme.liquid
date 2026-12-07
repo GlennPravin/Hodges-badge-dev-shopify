@@ -10,28 +10,9 @@
     {%- if customer.b2b? -%}
       <script>
         (function () {
-          var dest = '/collections/goldswim-products';
-          try {
-            var ts = sessionStorage.getItem('hodges_b2b_login_pending');
-            if (!ts) return;
-            var age = Date.now() - Number(ts);
-            if (!age || age < 0 || age > 10 * 60 * 1000) {
-              sessionStorage.removeItem('hodges_b2b_login_pending');
-              return;
-            }
-            sessionStorage.removeItem('hodges_b2b_login_pending');
-          } catch (e) {
-            return;
-          }
-          var path = window.location.pathname.replace(/\/$/, '') || '/';
-          if (path !== dest) window.location.replace(dest);
-        })();
-      </script>
-      <script>
-        (function () {
-          var logoutPath = {{ routes.account_logout_url | json }};
           var root = {{ routes.root_url | json }};
           if (root.slice(-1) !== '/') root += '/';
+          var logoutPath = {{ routes.account_logout_url | json }};
           var clearing = false;
     
           function pathOf(href) {
@@ -92,6 +73,48 @@
         })();
       </script>
     {%- endif -%}
+    {%- liquid
+  assign cart_expiry_amount = shop.metafields.helpText.CartExpiryMinutes.value | default: shop.metafields.helpText.CartExpiryMinutes | plus: 0
+  assign cart_expiry_unit = shop.metafields.helpText.CartExpiryUnit.value | default: shop.metafields.helpText.CartExpiryUnit | downcase | strip
+  if cart_expiry_amount < 1
+    assign cart_expiry_amount = 5
+    assign cart_expiry_unit = 'minutes'
+  endif
+  if cart_expiry_unit == 'day' or cart_expiry_unit == 'days'
+    assign cart_expiry_minutes = cart_expiry_amount | times: 1440
+    if cart_expiry_amount == 1
+      assign cart_expiry_unit_label = 'day'
+    else
+      assign cart_expiry_unit_label = 'days'
+    endif
+  else
+    assign cart_expiry_minutes = cart_expiry_amount
+    if cart_expiry_amount == 1
+      assign cart_expiry_unit_label = 'minute'
+    else
+      assign cart_expiry_unit_label = 'minutes'
+    endif
+  endif
+-%}
+<style>
+  html.cart-is-expired [data-section-type="cart"]:not([data-cart-expired]) > .container {
+    display: none !important;
+  }
+</style>
+<script>
+  window.HodgesCartExpiryMinutes = {{ cart_expiry_minutes }};
+  window.HodgesCartExpiryMessage = {{ 'cart.general.expired_inactivity' | t: amount: cart_expiry_amount, unit: cart_expiry_unit_label | json }};
+  {%- if request.page_type == 'cart' -%}
+  window.__hodgesCartActivityAt = {{ cart.attributes.cart_last_activity_at | json }};
+  window.__hodgesCartItemCount = {{ cart.item_count | json }};
+  window.__hodgesCartLiquidExpired = {%- render 'cart-expired-flag' -%};
+  window.__hodgesCartEmptyHeading = {{ 'cart.general.empty' | t | json }};
+  window.__hodgesCartEmptyButton = {{ 'cart.general.empty_button' | t | json }};
+  window.__hodgesCartEmptyLink = {{ settings.cart_empty_button_link | default: routes.root_url | json }};
+  {%- endif -%}
+</script>
+<script src="{{ 'cart-expiry.js' | asset_url }}"></script>
+{% render 'visually_io_sdk' %}
     <script>
       (function () {
         function markB2bLoginPending() {

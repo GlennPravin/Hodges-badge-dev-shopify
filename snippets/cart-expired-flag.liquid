@@ -1,0 +1,25 @@
+{%- liquid
+  assign cart_expiry_amount = shop.metafields.helpText.CartExpiryMinutes.value | default: shop.metafields.helpText.CartExpiryMinutes | plus: 0
+  assign cart_expiry_unit = shop.metafields.helpText.CartExpiryUnit.value | default: shop.metafields.helpText.CartExpiryUnit | downcase | strip
+  if cart_expiry_amount < 1
+    assign cart_expiry_amount = 5
+    assign cart_expiry_unit = 'minutes'
+  endif
+  if cart_expiry_unit == 'day' or cart_expiry_unit == 'days'
+    assign cart_expiry_minutes = cart_expiry_amount | times: 1440
+  else
+    assign cart_expiry_minutes = cart_expiry_amount
+  endif
+  assign hodges_activity = cart.attributes.cart_last_activity_at
+  assign hodges_expired = false
+  if cart.item_count > 0 and hodges_activity != blank
+    assign hodges_activity_s = hodges_activity | date: '%s' | plus: 0
+    assign hodges_now_s = 'now' | date: '%s' | plus: 0
+    assign hodges_age_s = hodges_now_s | minus: hodges_activity_s
+    assign hodges_max_s = cart_expiry_minutes | times: 60
+    if hodges_activity_s > 1577836800 and hodges_age_s > hodges_max_s and hodges_age_s < 315360000
+      assign hodges_expired = true
+    endif
+  endif
+-%}
+{%- if hodges_expired -%}true{%- else -%}false{%- endif -%}
