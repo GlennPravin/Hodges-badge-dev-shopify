@@ -198,8 +198,8 @@
           "show_BannerImage": true,
           "expand_items": false,
           "banner_position": "height_110",
-          "image": "shopify://shop_images/thanksgiving_holidayhours_1193x109banner_1126_34cbc8f3-cf5a-4369-904f-192d8ae32c18.jpg",
-          "link_image": "https://staging.hodgesbadge.com/apps/pagefly/preview?id=4db59a19-a639-4578-9927-40cf41f26e1f",
+          "image": "shopify://shop_images/winter-sale-banner-desktop-1193x109-1226_d3c35bbf-276c-4280-ad60-e72be800f465.jpg",
+          "link_image": "https://hodgesbadge.com/collections/winter-sale",
           "overlay_opacity": 30,
           "stretch_image": false,
           "background": "#ffffff",
@@ -212,7 +212,7 @@
           "link": "",
           "content_position": "bottom_center",
           "background_mob": "#ffffff",
-          "imagemob": "shopify://shop_images/laborday_sale_banners_0926_02.jpg"
+          "imagemob": "shopify://shop_images/winter-sale-banner-mobile-720x290-1226_d3c7a91a-14e1-4034-b53e-cd9a7614aa32.jpg"
         }
       },
       "static-text-with-icons": {
@@ -275,12 +275,12 @@
         ],
         "name": "Text Banner",
         "settings": {
-          "show_section": false,
+          "show_section": true,
           "heading_color": "#de0000",
           "text_color": "#de0000",
           "text_width": "regular",
           "title": "",
-          "content": "<h3>We will be closed Monday, September 7, 2026, to observe Labor Day. Orders can still be placed via email, fax, or online 24 hours a day, 7 days a week.</h3>",
+          "content": "<h3>View our holiday hours <a href=\"https://hodgesbadge.com/pages/holiday-hours\" title=\"https://hodgesbadge.com/pages/holiday-hours\">here</a>.</h3>",
           "button_text": "",
           "button_link": ""
         }

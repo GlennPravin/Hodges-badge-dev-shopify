@@ -244,6 +244,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       crossorigin="anonymous"> {% render 'social-meta-tags' %}
     {% render 'css-variables' %}
 
+    <script>
+      SearchaniseCustomerTags = [{% if customer.tags %}'{{ customer.tags | join: "','" }}'{% endif %}];
+    </script>
+
     {%- capture content_for_header_captured -%}{{ content_for_header }}{%- endcapture -%}
     {{ content_for_header_captured }}
     {%- assign account_requested_order_name = '' -%}
