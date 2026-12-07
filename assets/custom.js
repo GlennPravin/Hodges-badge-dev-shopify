@@ -4562,6 +4562,7 @@ $("#conform_date").click(function () {
 });
 
 function setLocalStorageCart() {
+  if (window.__hodgesCartServerExpired || document.querySelector('[data-section-type="cart"][data-cart-expired]')) return;
   $("#eventDate").val(localStorage.getItem("eventDate"));
   $("#deliveryDate").val(localStorage.getItem("deliveryDate"));
   $("#address-type").val(localStorage.getItem("address-type"));
@@ -4772,7 +4773,7 @@ function alter_please_select_delivery() {
 let holidayInsideNextDay = new Date();
 holidayInsideNextDay = toCSTdate(holidayInsideNextDay);
   let hasOnlyStock = false;
-if (window.location.href.includes("/cart")) {
+if (window.location.href.includes("/cart") && !window.__hodgesCartServerExpired) {
 fetch('/cart.json')
   .then(res => res.json())
   .then(data => {
@@ -5950,6 +5951,8 @@ alert(days - 1)
 };
 
 function continue_confirm() {
+  window.__hodgesCartDetailsSave = true;
+  setTimeout(function () { window.__hodgesCartDetailsSave = false; }, 45000);
   document.getElementById("loaderbg").style.display = "block";
   // shipAlerts_cart();
 
@@ -6738,6 +6741,7 @@ $(function() {
 });
 function validatedelivery()
 {
+  if (window.__hodgesCartServerExpired || document.documentElement.classList.contains('cart-is-expired') || document.querySelector('[data-cart-expired]')) return;
   const deliveryDate = localStorage.getItem("deliveryDate"); // $("#deliveryDate").val().replace(/-/g, "/"); //localStorage.getItem("deliveryDate") ;// $("#deliveryDate").val();
   let delAddTime = localStorage.getItem("delAddTime");
   if (
@@ -7036,11 +7040,15 @@ function proceedPreCheckoutAction(_this, deliveryDate) {
         
         }
          
+        window.__hodgesCartDetailsSave = true;
         jQuery
           .post("/cart/change.js", {
             id: data.items[0].key,
             quantity:data.items[0].quantity,
             properties: props,
+          })
+          .fail(function () {
+            window.__hodgesCartDetailsSave = false;
           })
           .done(function () {
             //$(".cart-recap__checkout")[0].click();
@@ -7059,6 +7067,9 @@ function proceedPreCheckoutAction(_this, deliveryDate) {
             prop[element["name"]] = element["value"];
             });
             $.post("cart/update.js", { attributes: prop })
+            .always(function () {
+              setTimeout(function () { window.__hodgesCartDetailsSave = false; }, 0);
+            })
             .then(async () => {
   
               try {

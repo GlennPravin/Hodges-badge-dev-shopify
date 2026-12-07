@@ -60,7 +60,38 @@
 
   function isCartFormAction(action) {
     var path = pathnameOf(action || '');
-    return /\/cart\/(add|change|update|clear)(\.js)?$/.test(path) || /\/cart$/.test(path);
+    return /\/cart\/add(\.js)?$/.test(path);
+  }
+
+  function bodyToText(body) {
+    if (body == null) return '';
+    if (typeof body === 'string') return body;
+    if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) return body.toString();
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      var parts = [];
+      body.forEach(function (value, key) {
+        parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
+      });
+      return parts.join('&');
+    }
+    try { return JSON.stringify(body); } catch (e) { return ''; }
+  }
+
+  function activityResettingRequest(url, body) {
+    var path = pathnameOf(url);
+    if (/\/cart\/add(\.js)?$/.test(path)) return true;
+    if (/\/cart\/clear(\.js)?$/.test(path)) return false;
+    var text = bodyToText(body);
+    if (!text) return false;
+    if (/\/cart\/update(\.js)?$/.test(path)) {
+      if (/(^|&)updates(\[|=)/.test(text) || /"updates"/.test(text)) return true;
+      return false;
+    }
+    if (/\/cart\/change(\.js)?$/.test(path)) {
+      if (/quantity=/.test(text) || /"quantity"/.test(text)) return true;
+      if (/properties/.test(text)) return true;
+    }
+    return false;
   }
 
   function headerValue(input, init, name) {
@@ -169,6 +200,57 @@
     else document.addEventListener('DOMContentLoaded', showExpiryPopup);
   }
 
+  function snapshotExpired() {
+    if (!onCartPage()) return false;
+    if (window.__hodgesCartLiquidExpired === true) return true;
+    var count = Number(window.__hodgesCartItemCount);
+    if (!count) return false;
+    var raw = window.__hodgesCartActivityAt;
+    if (!raw) return false;
+    var parsed = Date.parse(raw);
+    if (isNaN(parsed)) return false;
+    return (Date.now() - parsed) > MAX_AGE_MS;
+  }
+
+  function showEmptyCartSection() {
+    var section = document.querySelector('[data-section-type="cart"]');
+    if (!section) return;
+    var filled = section.querySelector('#eventDate, .line-item, .cart__additional-details');
+    section.setAttribute('data-cart-expired', '1');
+    section.setAttribute('data-item-count', '0');
+    if (filled) {
+      var heading = window.__hodgesCartEmptyHeading || 'Your cart is empty';
+      var button = window.__hodgesCartEmptyButton || 'Continue shopping';
+      var link = window.__hodgesCartEmptyLink || '/';
+      section.innerHTML = '<div class="container"><div class="empty-state">' +
+        '<p class="empty-state__heading heading h1"></p>' +
+        '<div class="empty-state__button-container"><a class="empty-state__button button button--primary"></a></div>' +
+        '</div></div>';
+      section.querySelector('.empty-state__heading').textContent = heading;
+      var anchor = section.querySelector('a.empty-state__button');
+      anchor.textContent = button;
+      anchor.setAttribute('href', link);
+    }
+    document.documentElement.classList.remove('cart-is-expired');
+  }
+
+  function revealExpiredCart() {
+    showEmptyCartSection();
+    showExpiryPopup();
+    zeroCount();
+    var loader = document.getElementById('loaderbg');
+    if (loader) loader.style.display = 'none';
+  }
+
+  function beginServerExpiry() {
+    if (!snapshotExpired()) return;
+    window.__hodgesCartServerExpired = true;
+    document.documentElement.classList.add('cart-is-expired');
+    clearStoredCartDetails();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revealExpiredCart);
+    else revealExpiredCart();
+  }
+
   function dispatchRefresh() {
     document.documentElement.dispatchEvent(new CustomEvent('cart:refresh', {
       bubbles: true,
@@ -218,7 +300,7 @@
 
   function stampActivity(options) {
     var wait = options && options.wait;
-    if (clearing) return Promise.resolve();
+    if (clearing || window.__hodgesCartServerExpired) return Promise.resolve();
     if (!armStamps) {
       pendingStamp = true;
       if (!wait) return Promise.resolve();
@@ -289,22 +371,25 @@
         }).catch(function () {});
       })
       .then(function () {
-        try { sessionStorage.setItem(NOTICE_KEY, '1'); } catch (e) {}
-        window.__hodgesCartExpired = true;
         clearStoredCartDetails();
+        try {
+          sessionStorage.removeItem(NOTICE_KEY);
+          sessionStorage.removeItem(RELOAD_KEY);
+        } catch (e) {}
+        window.__hodgesCartExpired = false;
         if (onCartPage()) {
-          var alreadyReloaded = false;
-          try { alreadyReloaded = sessionStorage.getItem(RELOAD_KEY) === '1'; } catch (e) {}
-          if (!alreadyReloaded) {
-            try { sessionStorage.setItem(RELOAD_KEY, '1'); } catch (e) {}
-            window.location.reload();
-            return;
-          }
+          showEmptyCartSection();
+          showExpiryPopup();
+          zeroCount();
+        } else {
+          refreshCartUi();
         }
-        refreshCartUi();
+        window.__hodgesCartServerExpired = false;
       })
       .catch(function () {
-        document.documentElement.classList.remove('cart-is-expired');
+        if (!window.__hodgesCartServerExpired) {
+          document.documentElement.classList.remove('cart-is-expired');
+        }
         expiredThisPage = false;
       })
       .then(function () {
@@ -322,6 +407,7 @@
 
   function evaluate(cart, isFinal) {
     if (clearing) return Promise.resolve();
+    if (window.__hodgesCartServerExpired) return clearExpiredCart(cart);
     var items = (cart && cart.items) || [];
     var attributes = (cart && cart.attributes) || {};
     var age = activityAge(attributes);
@@ -395,9 +481,9 @@
       var url = typeof input === 'string' ? input : (input && input.url) || '';
       var method = (init && init.method) || (input && input.method) || 'GET';
       var skipped = headerValue(input, init, SKIP_HEADER) === '1';
-      var tracked = !skipped && isCartMutation(url, method);
+      var tracked = !skipped && isCartMutation(url, method) && activityResettingRequest(url, init && init.body);
       return nativeFetch.apply(this, arguments).then(function (response) {
-        if (tracked && response && response.ok) stampActivity();
+        if (tracked && response && response.ok && !window.__hodgesCartDetailsSave) stampActivity();
         return response;
       });
     };
@@ -412,9 +498,9 @@
   };
   XMLHttpRequest.prototype.send = function () {
     var xhr = this;
-    if (isCartMutation(xhr.__hodgesCartUrl, xhr.__hodgesCartMethod)) {
+    if (isCartMutation(xhr.__hodgesCartUrl, xhr.__hodgesCartMethod) && activityResettingRequest(xhr.__hodgesCartUrl, arguments[0])) {
       xhr.addEventListener('load', function () {
-        if (xhr.status >= 200 && xhr.status < 300) stampActivity();
+        if (xhr.status >= 200 && xhr.status < 300 && !window.__hodgesCartDetailsSave) stampActivity();
       });
     }
     return nativeSend.apply(this, arguments);
@@ -459,6 +545,7 @@
   }, true);
 
   if (onCartPage()) {
+    beginServerExpiry();
     document.addEventListener('DOMContentLoaded', showNotice);
     document.addEventListener('cart:rerendered', showNotice);
     window.addEventListener('pageshow', function (event) {

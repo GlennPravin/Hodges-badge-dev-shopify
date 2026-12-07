@@ -38,9 +38,14 @@ const excludeProductsSC = {{ shop.metafields.ExcludeProductsSC.ProductIds | spli
 const validationMessage = {{ shop.metafields.helpText.validationMessage.value |  json }}
 </script>
 
+{%- capture hodges_cart_expired_flag -%}{%- render 'cart-expired-flag' -%}{%- endcapture -%}
+{%- assign hodges_cart_expired = false -%}
+{%- if hodges_cart_expired_flag contains 'true' -%}
+  {%- assign hodges_cart_expired = true -%}
+{%- endif -%}
 {%- capture section_settings -%}
 {
-  "showShippingEstimator": {% if cart.item_count == 0 %}false{% else %}{{ section.settings.show_shipping_estimator | json }}{% endif %}
+  "showShippingEstimator": {% if cart.item_count == 0 or hodges_cart_expired %}false{% else %}{{ section.settings.show_shipping_estimator | json }}{% endif %}
 }
 {%- endcapture -%}
 
@@ -58,8 +63,8 @@ const validationMessage = {{ shop.metafields.helpText.validationMessage.value | 
   {%- assign  removedPrintColor =  shop.metafields.helpText.RemovedPrintColor.value -%} 
   {%- assign  removedOptionIds =  shop.metafields.helpText.RemovedOptionIds.value | parse_json -%}
  {% comment %} <button type="button" onclick="clearCart();" >ClearCart</button> {% endcomment %}
-<section data-section-id="{{ section.id }}" data-section-type="cart" data-section-settings='{{ section_settings }}' data-item-count="{{ cart.item_count }}">
-  {%- if cart.item_count == 0 -%}
+<section data-section-id="{{ section.id }}" data-section-type="cart" data-section-settings='{{ section_settings }}' data-item-count="{% if hodges_cart_expired %}0{% else %}{{ cart.item_count }}{% endif %}"{% if hodges_cart_expired %} data-cart-expired="1"{% endif %}>
+  {%- if cart.item_count == 0 or hodges_cart_expired -%}
     <div class="container">
       <div class="empty-state">
         <div class="empty-state__icon">
@@ -1297,7 +1302,8 @@ const validationMessage = {{ shop.metafields.helpText.validationMessage.value | 
   <canvas id="cartcanvas" style="display: none;"></canvas>
 </section>
 <script>
-  document.getElementById("phone").onkeyup = function()
+  var phoneInput = document.getElementById("phone");
+  if (phoneInput) phoneInput.onkeyup = function()
 {
 const CHAR_AMOUNT = this.value.length;
 // Check each character as the user types it, do not exceed the format we want of "XXX-XXX-XXXX".

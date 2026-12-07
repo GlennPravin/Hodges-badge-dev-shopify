@@ -17491,6 +17491,7 @@ th.table__cell--right.tabhead_respon {
   min-width: 120px;
 }
 
+.cart-is-expired [data-section-type="cart"]:not([data-cart-expired]) > .container,
 .cart-is-expired [data-section-type="cart"] .line-item,
 .cart-is-expired [data-section-type="cart"] .cart-recap,
 .cart-is-expired #mini-cart .mini-cart__line-item,

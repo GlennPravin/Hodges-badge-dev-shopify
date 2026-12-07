@@ -105,9 +105,22 @@
     endif
   endif
 -%}
+<style>
+  html.cart-is-expired [data-section-type="cart"]:not([data-cart-expired]) > .container {
+    display: none !important;
+  }
+</style>
 <script>
   window.HodgesCartExpiryMinutes = {{ cart_expiry_minutes }};
   window.HodgesCartExpiryMessage = {{ 'cart.general.expired_inactivity' | t: amount: cart_expiry_amount, unit: cart_expiry_unit_label | json }};
+  {%- if request.page_type == 'cart' -%}
+  window.__hodgesCartActivityAt = {{ cart.attributes.cart_last_activity_at | json }};
+  window.__hodgesCartItemCount = {{ cart.item_count | json }};
+  window.__hodgesCartLiquidExpired = {%- render 'cart-expired-flag' -%};
+  window.__hodgesCartEmptyHeading = {{ 'cart.general.empty' | t | json }};
+  window.__hodgesCartEmptyButton = {{ 'cart.general.empty_button' | t | json }};
+  window.__hodgesCartEmptyLink = {{ settings.cart_empty_button_link | default: routes.root_url | json }};
+  {%- endif -%}
 </script>
 <script src="{{ 'cart-expiry.js' | asset_url }}"></script>
 {% render 'visually_io_sdk' %}
