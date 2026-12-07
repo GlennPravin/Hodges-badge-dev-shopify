@@ -174,14 +174,12 @@ const excludeProductsSC = {{ shop.metafields.ExcludeProductsSC.ProductIds | spli
                 {%- endif -%}
               </div> {% endcomment %}
             {%- endif -%}
-             {%- if order.metafields.TrakingNumbers.TrakingNumberURL != "" -%}
-          
-             {%- for trackNum in order.metafields.TrakingNumbers.TrakingNumberDetails.TrakingNumbers -%}
-               <p class="alert alert--large alert--success">YOUR TRACKING NUMBER IS {{trackNum}},  <a href="{{  order.metafields.TrakingNumbers.TrakingNumberURL | append : trackNum  }}" class="link text--strong">click here to track the package</a></p>
+             {%- assign tracking_url = order.metafields.TrakingNumbers.TrakingNumberURL.value | default: order.metafields.TrakingNumbers.TrakingNumberURL -%}
+             {%- assign tracking_numbers = order.metafields.TrakingNumbers.TrakingNumberDetails.value.TrakingNumbers -%}
+             {%- if tracking_url != blank and tracking_numbers != blank -%}
+             {%- for trackNum in tracking_numbers -%}
+               <p class="alert alert--large alert--success">YOUR TRACKING NUMBER IS {{ trackNum }}, <a href="{{ tracking_url | append: trackNum }}" class="link text--strong">click here to track the package</a></p>
              {%- endfor -%}
-          
-<!--           		  <p class="alert alert--large alert--success">Tracking : {{order.metafields.TrakingNumbers.TrakingNumberURL}}</p> -->
-          
             {%- endif -%}  
           </div>
           
