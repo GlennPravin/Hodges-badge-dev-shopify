@@ -308,7 +308,7 @@
       },
       "13826376603234810116": {
         "type": "shopify://apps/omnicart/blocks/cart-merge/019f2794-5b79-78cb-977f-3d4e61da8de6",
-        "disabled": false,
+        "disabled": true,
         "settings": {}
       }
     }
