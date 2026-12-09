@@ -6381,6 +6381,7 @@ function computeEarliestDeliveryDate(hasOnlyStock) {
   } else if (tomo.getDay() == 0) {
     tomo.setDate(tomo.getDate() + 2);
   }
+  tomo.setDate(tomo.getDate() + 2);
 
   var candidate = new Date(tomo);
 
@@ -6443,6 +6444,7 @@ function isDeliveryDateDisabled(date, hasOnlyStock, options) {
   } else if (tomo.getDay() == 0) {
     tomo.setDate(tomo.getDate() + 2);
   }
+  tomo.setDate(tomo.getDate() + 2);
 
   var holidayInsideNextDayLocal = new Date(tomo);
   var holiday = new Date();
@@ -6477,7 +6479,7 @@ function isDeliveryDateDisabled(date, hasOnlyStock, options) {
     checkDate.getDay() === 0 ||
     checkDate.getDay() === 6 ||
     checkDate < tomo ||
-    checkDate < holidayInsideNextDayLocal ||
+    checkDate < holidayInsideNextDay ||
     checkDate.toString() == holiday.toString()
   );
 }
