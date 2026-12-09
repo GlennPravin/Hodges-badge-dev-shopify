@@ -135,9 +135,19 @@ const excludeProductsSC = {{ shop.metafields.ExcludeProductsSC.ProductIds | spli
               <a href="{{ routes.account_url }}" class="card__navigation-breadcrumb link">{% render 'icon', icon: 'arrow-left' %} {{ 'customer.order.back_to_orders' | t }}</a>
               <p class="hidden-phone">{{ order.created_at | date: format: 'month_day_year_time' }}</p>
             </div>
+            {%- assign order_is_pickup = false -%}
+            {%- if order.shipping_methods.size > 0 -%}
+              {%- assign order_is_pickup = true -%}
+              {%- for shipping_method in order.shipping_methods -%}
+                {%- if shipping_method.price > 0 -%}
+                  {%- assign order_is_pickup = false -%}
+                  {%- break -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endif -%}
             <div class="row">
               <div class="column" style="width: 50%; padding: 10px;">
-                <h1 class="card__title heading h1">{{ 'customer.order.order_number' | t: order_number: order.name }} </h1> 
+                <h1 class="card__title heading h1">{{ 'customer.order.order_number' | t: order_number: order.name }}{% if order_is_pickup %} (Pick Up){% endif %}</h1>
               </div>
               <div class="column" style="width: 50%; padding: 10px;">
                 <button onclick="myAccountAddtoCart(reorder)" type="button" class="reorder__button" style="width:50%;float:right;font-weight: bold; border:none; border-radius: 2px; background-color: #ae1a1a; color:white; padding:10px;"> ReOrder </button>
@@ -461,10 +471,12 @@ const excludeProductsSC = {{ shop.metafields.ExcludeProductsSC.ProductIds | spli
               {%- endfor -%}
 
               {%- for shipping_method in order.shipping_methods -%}
-                <div class="order-foot__item order-foot__item">
-                  <span class="order-foot__item-category">{{ 'customer.order.shipping' | t }} ({{ shipping_method.title }})</span>
-                  <span class="order-foot__item-value">{{ shipping_method.price | money }}</span>
-                </div>
+                {%- unless shipping_method.price == 0 -%}
+                  <div class="order-foot__item order-foot__item">
+                    <span class="order-foot__item-category">{{ 'customer.order.shipping' | t }} ({{ shipping_method.title }})</span>
+                    <span class="order-foot__item-value">{{ shipping_method.price | money }}</span>
+                  </div>
+                {%- endunless -%}
               {%- endfor -%}
 
               {%- for tax_line in order.tax_lines -%}

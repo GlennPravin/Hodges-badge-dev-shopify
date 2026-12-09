@@ -28,10 +28,16 @@ If you plan to remove PageFly, please see the guide in our help center first: ht
           assign cart_expiry_unit_label = 'minutes'
         endif
       endif
+      assign cart_expiry_message = shop.metafields.helpText.CartExpiryMessage.value | default: shop.metafields.helpText.CartExpiryMessage
+      if cart_expiry_message == blank
+        assign cart_expiry_message = 'cart.general.expired_inactivity' | t: amount: cart_expiry_amount, unit: cart_expiry_unit_label
+      else
+        assign cart_expiry_message = cart_expiry_message | replace: '{{ amount }}', cart_expiry_amount | replace: '{{ unit }}', cart_expiry_unit_label
+      endif
     -%}
     <script>
       window.HodgesCartExpiryMinutes = {{ cart_expiry_minutes }};
-      window.HodgesCartExpiryMessage = {{ 'cart.general.expired_inactivity' | t: amount: cart_expiry_amount, unit: cart_expiry_unit_label | json }};
+      window.HodgesCartExpiryMessage = {{ cart_expiry_message | json }};
     </script>
     <script src="{{ 'cart-expiry.js' | asset_url }}"></script>
 {% render 'visually_io_sdk' %}
